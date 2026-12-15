@@ -126,6 +126,27 @@ final class PreviewRendererTests: XCTestCase {
         return result
     }
 
+    func test_printRender_waitsForDiagramsAndPreservesCachedLayout() {
+        let loaded = expectation(description: "page loaded")
+        loader.load(Self.resourcesURL.appendingPathComponent(Shell.app.rawValue)) { loaded.fulfill() }
+        wait(for: [loaded], timeout: 30)
+
+        let ready = expectation(description: "print layout ready")
+        let script = """
+        await window.renderForPrint(source, 'Helvetica', 18);
+        const first = document.querySelector('.mermaid svg');
+        await window.renderForPrint(source + '\\nExtra', 'Helvetica', 18);
+        return !!first && !!document.querySelector('.mermaid svg') &&
+          !!document.querySelector('.katex') && getComputedStyle(document.body).fontSize === '18px';
+        """
+        let source = "$x^2$\n\n```mermaid\ngraph LR\nA --> B\n```\n"
+        loader.webView.callAsyncJavaScript(script, arguments: ["source": source], in: nil, in: .page) { result in
+            XCTAssertEqual(try? result.get() as? Bool, true)
+            ready.fulfill()
+        }
+        wait(for: [ready], timeout: 30)
+    }
+
     private func renderBool(
         _ markdown: String,
         in shell: Shell = .app,

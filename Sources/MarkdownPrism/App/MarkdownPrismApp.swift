@@ -139,7 +139,18 @@ struct EditorCommands: Commands {
     @FocusedValue(\.dismissFindAction) var dismissFindAction
     @FocusedValue(\.showReplaceAction) var showReplaceAction
 
+    @FocusedValue(\.outputAction) var outputAction
+
     var body: some Commands {
+        CommandGroup(replacing: .printItem) {
+            Button("Export as PDF…") { outputAction?(true) }
+                .keyboardShortcut("p", modifiers: [.command, .shift])
+                .disabled(outputAction == nil)
+            Button("Print…") { outputAction?(false) }
+                .keyboardShortcut("p")
+                .disabled(outputAction == nil)
+        }
+
         CommandGroup(after: .toolbar) {
             Menu("Show Changes") {
                 Picker("Compare With", selection: baselineBinding) {

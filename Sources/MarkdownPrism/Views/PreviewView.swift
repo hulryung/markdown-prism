@@ -2,6 +2,20 @@ import SwiftUI
 import WebKit
 
 struct PreviewView: NSViewRepresentable {
+    static var templateURL: URL? {
+        #if SWIFT_PACKAGE
+        return Bundle.module.url(
+            forResource: "preview",
+            withExtension: "html",
+            subdirectory: "Resources"
+        )
+        #else
+        return Bundle.main.resourceURL?
+            .appendingPathComponent("Resources")
+            .appendingPathComponent("preview.html")
+        #endif
+    }
+
     let markdown: String
     /// The version to mark `markdown`'s changes against, or nil to render it
     /// plainly.
@@ -54,21 +68,7 @@ struct PreviewView: NSViewRepresentable {
         context.coordinator.pendingChangeRevision = changeRevision
         context.coordinator.bind(to: scrollSync)
 
-        let templateURL: URL? = {
-            #if SWIFT_PACKAGE
-            return Bundle.module.url(
-                forResource: "preview",
-                withExtension: "html",
-                subdirectory: "Resources"
-            )
-            #else
-            return Bundle.main.resourceURL?
-                .appendingPathComponent("Resources")
-                .appendingPathComponent("preview.html")
-            #endif
-        }()
-
-        if let templateURL, FileManager.default.fileExists(atPath: templateURL.path) {
+        if let templateURL = Self.templateURL, FileManager.default.fileExists(atPath: templateURL.path) {
             webView.loadFileURL(templateURL, allowingReadAccessTo: templateURL.deletingLastPathComponent())
         } else {
             webView.loadHTMLString("<html><body><pre>Failed to load preview template.</pre></body></html>", baseURL: nil)

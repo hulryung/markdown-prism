@@ -146,10 +146,10 @@ document.addEventListener('DOMContentLoaded', function () {
       if (sourceLine !== null) {
         holder.setAttribute('data-source-line', sourceLine);
       }
+      holder.classList.add('mermaid');
       if (mermaidCache.has(src)) {
         holder.innerHTML = mermaidCache.get(src);
       } else {
-        holder.classList.add('mermaid');
         holder.textContent = src;
         toRender.push(holder);
       }
@@ -160,7 +160,7 @@ document.addEventListener('DOMContentLoaded', function () {
       return Promise.resolve();
     }
 
-    return mermaid.run({ querySelector: '.mermaid' }).then(function () {
+    return mermaid.run({ nodes: toRender }).then(function () {
       for (var j = 0; j < toRender.length; j++) {
         var rendered = toRender[j];
         mermaidCache.set(rendered.dataset.mermaidSrc, rendered.innerHTML);
@@ -218,6 +218,27 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
+  window.renderForPrint = async function (markdown, font, size) {
+    window.setTypography(font, size);
+    await renderMarkdown(markdown);
+    var images = Array.from(document.images, function (image) {
+      image.loading = 'eager';
+      return image.decode();
+    });
+    // A stalled remote server must not hold the print command indefinitely.
+    var timeout;
+    try {
+      await Promise.race([
+        Promise.allSettled(images),
+        new Promise(function (resolve) { timeout = setTimeout(resolve, 10000); })
+      ]);
+    } finally {
+      clearTimeout(timeout);
+    }
+    await document.fonts.ready;
+    return true;
+  };
+
   function renderMarkdown(markdown) {
     lastMarkdown = markdown || '';
     lastBaseline = null;
@@ -234,7 +255,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     var y = window.scrollY;
     content.innerHTML = html;
-    finishRender(y);
+    return finishRender(y);
   }
 
   // Renders `markdown` as a revision of `baseline`: one document with the
@@ -269,7 +290,7 @@ document.addEventListener('DOMContentLoaded', function () {
     return summary;
   }
 
-  window.renderMarkdown = renderMarkdown;
+  window.renderMarkdown = function (markdown) { renderMarkdown(markdown); };
   window.renderDiff = renderDiff;
   renderMarkdown('');
 

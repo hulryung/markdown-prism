@@ -9,6 +9,7 @@ struct ContentView: View {
     @StateObject private var diff = DiffSession()
     @AppStorage("zoomScale") private var zoomScale = ZoomState.defaultScale
     @AppStorage("useFullWidth") private var useFullWidth = false
+    @State private var preparingOutput = false
     @State private var previewText = ""
     @State private var scrollSync = ScrollSyncBus()
     @State private var fileWatcher: FileWatcher?
@@ -39,6 +40,21 @@ struct ContentView: View {
             )
             .focusedSceneValue(\.nextChangeAction, changeCount > 0 ? { nextChange() } : nil)
             .focusedSceneValue(\.previousChangeAction, changeCount > 0 ? { previousChange() } : nil)
+            .focusedSceneValue(\.outputAction, preparingOutput ? nil : { exportPDF in
+                let output = DocumentOutput()
+                let title = fileURL?.deletingPathExtension().lastPathComponent ?? "Untitled"
+                preparingOutput = true
+                Task { @MainActor in
+                    defer { preparingOutput = false }
+                    do {
+                        try await output.present(markdown: document.text, title: title,
+                                                 font: settings.previewFontStack,
+                                                 size: settings.previewFontSize, exportPDF: exportPDF)
+                    } catch {
+                        NSApp.presentError(error)
+                    }
+                }
+            })
             .focusedSceneValue(\.findAction, { showSearch() })
             .focusedSceneValue(\.findNextAction, isSearchVisible ? { findNext() } : nil)
             .focusedSceneValue(\.findPreviousAction, isSearchVisible ? { findPrevious() } : nil)
@@ -501,7 +517,16 @@ private struct ShowReplaceActionKey: FocusedValueKey {
     typealias Value = () -> Void
 }
 
+private struct OutputActionKey: FocusedValueKey {
+    typealias Value = (Bool) -> Void
+}
+
 extension FocusedValues {
+    var outputAction: ((Bool) -> Void)? {
+        get { self[OutputActionKey.self] }
+        set { self[OutputActionKey.self] = newValue }
+    }
+
     var diffCommand: DiffCommand? {
         get { self[DiffCommandKey.self] }
         set { self[DiffCommandKey.self] = newValue }

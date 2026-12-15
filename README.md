@@ -73,11 +73,18 @@ Alongside the standard document shortcuts (`Cmd+N`, `Cmd+O`, `Cmd+S`, `Cmd+W`):
 
 | Shortcut | Action |
 |----------|--------|
+| `Cmd+P` | Print the rendered document |
+| `Cmd+Shift+P` | Export as PDF |
 | `Cmd+Shift+E` | Show/hide the editor pane |
 | `Cmd+F` | Find |
 | `Cmd+G` / `Cmd+Shift+G` | Find next / previous |
 | `Cmd+Option+F` | Find & Replace |
 | `Cmd+=` / `Cmd+-` / `Cmd+0` | Zoom in / out / actual size |
+
+**File → Print…** and **File → Export as PDF…** include unsaved edits and use the
+preview font settings. Both omit search highlights and comparison marks. PDF
+export uses the system default paper size. To choose a different paper size,
+use Print and select **PDF → Save as PDF**.
 
 ## Build from Source
 
