@@ -1,0 +1,18 @@
+{
+  // The site in docs/, served as static assets with no Worker script.
+  // Deploy with: npx wrangler deploy
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "markdown-prism",
+  "account_id": "622e13db88664b73b0b4ae65912dcbde",
+  "compatibility_date": "2026-12-31",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./docs",
+    // Serve /ko.html as is. The default redirects it to /ko, which the
+    // canonical links and the sitemap don't use. docs/_redirects maps / to
+    // index.html, which "none" would otherwise leave as a 404.
+    "html_handling": "none"
+  },
+  "routes": [{ "pattern": "prism.hulryung.com", "custom_domain": true }]
+}

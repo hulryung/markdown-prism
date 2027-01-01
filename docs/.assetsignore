@@ -1,0 +1,4 @@
+.gitignore
+.assetsignore
+.DS_Store
+.env*

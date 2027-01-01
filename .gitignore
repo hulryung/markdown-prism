@@ -26,3 +26,5 @@ Package.resolved
 *.idea/
 *.vscode/
 .vercel
+.wrangler/
+node_modules/
