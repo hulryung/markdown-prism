@@ -199,6 +199,10 @@ Files in `docs/` are published unless `docs/.assetsignore` lists them.
 otherwise leave as a 404; that setting keeps `/ko.html` from redirecting to
 `/ko`, which the canonical links and sitemap don't use.
 
+The page images are WebP copies of the PNGs, which the README still uses. `docs/_headers` lets browsers
+keep them for a year, so after changing one, raise its `?v=` number in both
+`index.html` and `ko.html`.
+
 The previous address, `prism.huconn.com`, is a 404 rather than a
 redirect — the project behind it was deleted, so old links and the search index
 did not carry over.
