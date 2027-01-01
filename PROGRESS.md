@@ -181,26 +181,24 @@ the `difftool-experiment` branch holds the attempt as reference.
 ## Site
 
 `docs/` is the site at [prism.hulryung.com](https://prism.hulryung.com), served
-by Vercel from `vercel.json`'s `outputDirectory`.
+by Cloudflare Workers as static assets. `wrangler.jsonc` holds the settings:
+there is no Worker script, and the domain is a Workers custom domain, so its
+DNS record and certificate are managed by Cloudflare.
 
-**Pushing does not deploy it.** The Vercel project has no Git connection, so a
-change under `docs/` reaches the site only when someone runs:
+**Pushing does not deploy it.** A change under `docs/` reaches the site only
+when someone signed in to the personal Cloudflare account runs:
 
 ```
-vercel deploy --prod
+npx wrangler deploy
 ```
 
-The command can return before the production alias has moved: twice in a row
-the site still served the previous version right after it, and a second
-`vercel deploy --prod` brought the new one up. Check the hero line on the live
-page before calling a release done.
+Check the hero line on the live page before calling a release done.
 
-The link that command needs lives in `.vercel/`, which is ignored — a fresh
-clone has to `vercel link` to the `markdown-prism` project under the personal
-account before it can deploy.
+Files in `docs/` are published unless `docs/.assetsignore` lists them.
+`docs/_redirects` serves `index.html` at `/`, which `html_handling: none` would
+otherwise leave as a 404; that setting keeps `/ko.html` from redirecting to
+`/ko`, which the canonical links and sitemap don't use.
 
-DNS is Cloudflare: `prism` is a CNAME to the project's `*.vercel-dns-017.com`
-target with the proxy **off**, since proxying stops Vercel issuing the
-certificate. The previous address, `prism.huconn.com`, is a 404 rather than a
+The previous address, `prism.huconn.com`, is a 404 rather than a
 redirect — the project behind it was deleted, so old links and the search index
 did not carry over.
