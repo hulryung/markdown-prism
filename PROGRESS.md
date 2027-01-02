@@ -95,15 +95,26 @@ current document's folder when it contains the target, otherwise in the target's
 folder; the reader can choose a parent. Cancelling leaves the current document
 alone. The folder grant is reused after relaunch without enabling Git diff.
 
+### Local images
+
+The preview page comes from the app bundle and cannot read the document's
+folder. `preview.js` rewrites relative image paths to `markdown-image:` URLs
+while sanitising, and `DocumentImageLoader` resolves them against the document,
+serves image types only, and reuses `FolderAccess` grants. When the sandbox
+refuses, `ImageAccessBarView` offers **Grant Access…**. Quick Look gets no
+folder access at all, so local images stay missing there.
+
 ## Layout
 
 ```
 Sources/MarkdownPrism/
   App/         MarkdownPrismApp, AppDelegate, menu commands
   Views/       ContentView, EditorView, PreviewView, FindBarView, DiffBarView,
+               ImageAccessBarView,
                LineNumberGutter, SettingsView
   Models/      MarkdownFileDocument, MarkdownDocument (decoding), AppSettings,
                TextFileFormat,
+               DocumentImageLoader,
                FileWatcher, MarkdownHighlighter, ZoomState, LineIndex, ScrollSync,
                DefaultAppHelper,
                GitRepository, FolderAccess, DocumentOpener, MarkdownLink,

@@ -25,6 +25,17 @@ final class FolderAccessTests: XCTestCase {
                        URL(fileURLWithPath: "/notes/project/docs-other", isDirectory: true))
     }
 
+    func test_images_suggestTheNearestFolderHoldingBoth() {
+        let purpose = FolderAccess.Purpose.images(document: URL(fileURLWithPath: "/Users/me/project/docs/Start.md"))
+        for (image, folder) in [
+            ("/Users/me/project/docs/img/a.png", "/Users/me/project/docs"),
+            ("/Users/me/project/img/a.png", "/Users/me/project"),
+            ("/Users/me/Pictures/a.png", "/Users/me/Pictures")
+        ] {
+            XCTAssertEqual(purpose.suggestedFolder(containing: URL(fileURLWithPath: image)).path, folder)
+        }
+    }
+
     func test_noSource_suggestsTheTargetFolder() {
         XCTAssertEqual(FolderAccess.Purpose.linkedDocument(source: nil).suggestedFolder(containing: source),
                        source.deletingLastPathComponent())

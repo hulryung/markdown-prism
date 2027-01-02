@@ -31,6 +31,9 @@ struct ContentView: View {
     @State private var taskToggleRevision = 0
     @State private var changeCount = 0
     @State private var currentChange = 0
+    @State private var blockedImage: URL?
+    @State private var imageAccessDismissed = false
+    @State private var imageRevision = 0
 
     var body: some View {
         innerBody
@@ -47,7 +50,7 @@ struct ContentView: View {
                 Task { @MainActor in
                     defer { preparingOutput = false }
                     do {
-                        try await output.present(markdown: document.text, title: title,
+                        try await output.present(markdown: document.text, documentURL: fileURL, title: title,
                                                  font: settings.previewFontStack,
                                                  size: settings.previewFontSize, exportPDF: exportPDF)
                     } catch {
@@ -102,6 +105,22 @@ struct ContentView: View {
         }
     }
 
+    @ViewBuilder
+    private var imageAccessBar: some View {
+        if let blockedImage, let fileURL, !imageAccessDismissed {
+            ImageAccessBarView(
+                onGrantAccess: {
+                    guard FolderAccess.shared.requestGrant(
+                        containing: blockedImage, purpose: .images(document: fileURL)
+                    ) else { return }
+                    self.blockedImage = nil
+                    imageRevision += 1
+                },
+                onDismiss: { imageAccessDismissed = true }
+            )
+        }
+    }
+
     private var diffMenu: some View {
         Menu {
             Picker("Compare With", selection: baselineBinding) {
@@ -123,6 +142,7 @@ struct ContentView: View {
         VStack(spacing: 0) {
             findBar
             diffBar
+            imageAccessBar
             HSplitView {
                 if showEditor {
                     editorPane
@@ -175,6 +195,8 @@ struct ContentView: View {
         .onChange(of: fileURL) {
             // Save As, Rename and Move To all repoint the document.
             startWatchingFile()
+            blockedImage = nil
+            imageAccessDismissed = false
             diff.reload(for: fileURL, text: document.text)
         }
         .onChange(of: showEditor) {
@@ -253,6 +275,8 @@ struct ContentView: View {
             scrollSync: scrollSync,
             changeRevision: changeRevision,
             fileURL: fileURL,
+            imageRevision: imageRevision,
+            onImageBlocked: { blockedImage = $0 },
             onOpenFile: { url in DocumentOpener.shared.open(url, linkedFrom: fileURL) },
             onSearchResults: { count, current in
                 searchMatchCount = count

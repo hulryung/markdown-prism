@@ -32,6 +32,10 @@ struct PreviewView: NSViewRepresentable {
     /// `searchRevision` drives find.
     var changeRevision: Int = 0
     var fileURL: URL?
+    /// Raised when a folder has been granted, to load its images again.
+    var imageRevision: Int = 0
+    /// An image the sandbox would not let the preview read.
+    var onImageBlocked: ((URL) -> Void)?
     var onOpenFile: ((URL) -> Void)?
     var onSearchResults: ((Int, Int) -> Void)?
     var onChangesCounted: ((Int, Int) -> Void)?
@@ -49,6 +53,7 @@ struct PreviewView: NSViewRepresentable {
         config.userContentController.add(handler, name: "linkClicked")
         config.userContentController.add(handler, name: "previewScrolled")
         config.userContentController.add(handler, name: "taskToggled")
+        config.setURLSchemeHandler(context.coordinator.images, forURLScheme: DocumentImageLoader.scheme)
 
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.pageZoom = zoomScale
@@ -61,6 +66,8 @@ struct PreviewView: NSViewRepresentable {
         context.coordinator.pendingFullWidth = useFullWidth
         context.coordinator.pendingTypography = Typography(stack: fontStack, size: fontSize)
         context.coordinator.fileURL = fileURL
+        context.coordinator.pendingImageRevision = imageRevision
+        context.coordinator.images.onBlocked = onImageBlocked
         context.coordinator.onOpenFile = onOpenFile
         context.coordinator.onSearchResults = onSearchResults
         context.coordinator.onChangesCounted = onChangesCounted
@@ -89,6 +96,8 @@ struct PreviewView: NSViewRepresentable {
         c.pendingTypography = Typography(stack: fontStack, size: fontSize)
         c.pendingChangeRevision = changeRevision
         c.fileURL = fileURL
+        c.pendingImageRevision = imageRevision
+        c.images.onBlocked = onImageBlocked
         c.onOpenFile = onOpenFile
         c.onTaskToggle = onTaskToggle
         c.onSearchResults = onSearchResults
@@ -99,6 +108,7 @@ struct PreviewView: NSViewRepresentable {
         }
     }
 
+    @MainActor
     final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         weak var webView: WKWebView?
         var isLoaded = false
@@ -118,6 +128,9 @@ struct PreviewView: NSViewRepresentable {
         private var appliedSearchRevision = 0
         private var appliedIsRegex = false
         var fileURL: URL?
+        let images = DocumentImageLoader()
+        var pendingImageRevision = 0
+        private var appliedImageSource: ImageSource?
         var onOpenFile: ((URL) -> Void)?
         var onSearchResults: ((Int, Int) -> Void)?
         var onTaskToggle: ((Int, Bool) -> Void)?
@@ -144,6 +157,7 @@ struct PreviewView: NSViewRepresentable {
             renderedBaseline = nil
             appliedSearchText = nil
             appliedTypography = nil
+            appliedImageSource = nil
             sync()
         }
 
@@ -185,6 +199,7 @@ struct PreviewView: NSViewRepresentable {
             applyZoomIfNeeded()
             applyFullWidthIfNeeded()
             applyTypographyIfNeeded()
+            applyImageSourceIfNeeded()
             let didRender = renderIfNeeded()
             if didRender {
                 appliedSearchText = nil
@@ -232,6 +247,24 @@ struct PreviewView: NSViewRepresentable {
             webView.evaluateJavaScript(
                 "window.setTypography(\(stack), \(pendingTypography.size));"
             ) { _, _ in }
+        }
+
+        private struct ImageSource: Equatable {
+            let fileURL: URL?
+            let revision: Int
+        }
+
+        /// Image addresses are written into the page as it renders, so a new
+        /// document folder or a new grant needs a fresh render to show.
+        private func applyImageSourceIfNeeded() {
+            guard let webView else { return }
+            let source = ImageSource(fileURL: fileURL, revision: pendingImageRevision)
+            guard source != appliedImageSource else { return }
+            appliedImageSource = source
+            images.documentURL = fileURL
+            let token = fileURL == nil ? "" : UUID().uuidString
+            webView.evaluateJavaScript("window.setDocumentImages('\(token)');") { _, _ in }
+            renderedMarkdown = nil
         }
 
         private func applyZoomIfNeeded() {

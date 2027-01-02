@@ -1,7 +1,7 @@
 import AppKit
 import Foundation
 
-/// The sandbox grant shared by document links and Git comparisons.
+/// The sandbox grant shared by document links, images and Git comparisons.
 ///
 /// Split out from the store below because a security-scoped bookmark cannot be
 /// forged, so this is the seam a test stands in at.
@@ -28,6 +28,7 @@ final class FolderAccess: FolderGranting {
     enum Purpose {
         case repository
         case linkedDocument(source: URL?)
+        case images(document: URL)
 
         func suggestedFolder(containing fileURL: URL) -> URL {
             switch self {
@@ -37,6 +38,16 @@ final class FolderAccess: FolderGranting {
             case .linkedDocument(let source):
                 if let folder = source?.deletingLastPathComponent(), folder.contains(fileURL) {
                     return folder
+                }
+                return fileURL.deletingLastPathComponent()
+            case .images(let document):
+                // `../images/a.png` is rarely the only folder a document draws
+                // on, so suggest the nearest one holding both, short of the
+                // home folder or anything above it.
+                var folder = document.deletingLastPathComponent().standardizedFileURL
+                while folder.pathComponents.count > 3 {
+                    if folder.contains(fileURL) { return folder }
+                    folder.deleteLastPathComponent()
                 }
                 return fileURL.deletingLastPathComponent()
             }
@@ -136,6 +147,11 @@ final class FolderAccess: FolderGranting {
             panel.message = """
                 Choose the folder containing \u{201C}\(fileURL.lastPathComponent)\u{201D}, or one of its parents.
                 Markdown Prism remembers your choice so links to other Markdown documents in that folder can open without asking again.
+                """
+        case .images(let document):
+            panel.message = """
+                Choose the folder containing the images in \u{201C}\(document.lastPathComponent)\u{201D}, or one of its parents.
+                Markdown Prism remembers your choice so images in that folder show without asking again.
                 """
         }
 

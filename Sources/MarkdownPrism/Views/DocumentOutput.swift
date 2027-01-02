@@ -5,10 +5,18 @@ import UniformTypeIdentifiers
 /// debounce, scroll position, zoom, find highlights and comparison state.
 @MainActor
 final class DocumentOutput: NSObject, WKNavigationDelegate {
-    private let page = WKWebView(frame: NSRect(x: 0, y: 0, width: 760, height: 1000))
+    private let page: WKWebView
+    private let images = DocumentImageLoader()
     private var loading: CheckedContinuation<Void, Error>?
 
-    func present(markdown: String, title: String, font: String, size: CGFloat, exportPDF: Bool) async throws {
+    override init() {
+        let configuration = WKWebViewConfiguration()
+        configuration.setURLSchemeHandler(images, forURLScheme: DocumentImageLoader.scheme)
+        page = WKWebView(frame: NSRect(x: 0, y: 0, width: 760, height: 1000), configuration: configuration)
+        super.init()
+    }
+
+    func present(markdown: String, documentURL: URL?, title: String, font: String, size: CGFloat, exportPDF: Bool) async throws {
         guard let window = NSApp.keyWindow else { return }
         var destination: URL?
         if exportPDF {
@@ -18,21 +26,22 @@ final class DocumentOutput: NSObject, WKNavigationDelegate {
             guard panel.runModal() == .OK, let url = panel.url else { return }
             destination = url
         }
-        try await prepare(markdown: markdown, font: font, size: size)
+        try await prepare(markdown: markdown, documentURL: documentURL, font: font, size: size)
         try await run(title: title, destination: destination, window: window)
     }
 
-    func prepare(markdown: String, font: String, size: CGFloat) async throws {
+    func prepare(markdown: String, documentURL: URL? = nil, font: String, size: CGFloat) async throws {
         guard let url = PreviewView.templateURL else { throw CocoaError(.fileNoSuchFile) }
         page.appearance = NSAppearance(named: .aqua)
         page.navigationDelegate = self
+        images.documentURL = documentURL
         try await withCheckedThrowingContinuation { continuation in
             loading = continuation
             page.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         }
         _ = try await page.callAsyncJavaScript(
-            "return await window.renderForPrint(markdown, font, size);",
-            arguments: ["markdown": markdown, "font": font, "size": size],
+            "window.setDocumentImages(images); return await window.renderForPrint(markdown, font, size);",
+            arguments: ["images": documentURL == nil ? "" : "print", "markdown": markdown, "font": font, "size": size],
             in: nil, contentWorld: .page
         )
     }

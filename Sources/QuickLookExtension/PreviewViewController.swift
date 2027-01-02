@@ -16,10 +16,8 @@ class PreviewViewController: NSViewController, QLPreviewingController, WKNavigat
 
     func preparePreviewOfFile(at url: URL, completionHandler handler: @escaping (Error?) -> Void) {
         do {
-            let data = try Data(contentsOf: url)
-            markdown = String(data: data, encoding: .utf8)
-                ?? String(data: data, encoding: .utf16)
-                ?? ""
+            // The app's own decoding, so a file looks the same in both.
+            markdown = try MarkdownDocument(fileURL: url).text
         } catch {
             handler(error)
             return
