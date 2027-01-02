@@ -12,9 +12,10 @@ A native macOS Markdown viewer & editor with live preview, Quick Look support, a
 - **Scroll Sync** — Editor and preview follow each other, both ways
 - **Line Numbers** — Gutter alongside the editor
 - **Tabs & Windows** — A document per window, merged into tabs when you want
-- **GFM Support** — Tables, task lists (click a checkbox to tick it in the source), strikethrough, autolinks
+- **GFM Support** — Tables, task lists (click a checkbox to tick it in the source), strikethrough, autolinks, footnotes, alerts (`> [!NOTE]`)
 - **Syntax Highlighting** — 180+ languages via highlight.js
-- **LaTeX Math** — Inline (`$...$`) and block (`$$...$$`) math with KaTeX
+- **LaTeX Math** — Inline (`$...$`) and block (`$$...$$`) math with KaTeX; prices like `$5` stay text
+- **Front Matter** — A leading YAML block is shown as YAML, not as a heading
 - **Mermaid Diagrams** — Flowcharts, sequence diagrams, and more
 - **Find & Replace** — Across both panes, with regular expressions
 - **Quick Look** — Preview `.md` files in Finder with spacebar
@@ -119,7 +120,7 @@ are generated from it.
 | Document Model | DocumentGroup + FileDocument |
 | Editor | NSTextView with regex-based highlighting |
 | Preview Rendering | WKWebView + HTML/JS |
-| Markdown Parser | markdown-it |
+| Markdown Parser | markdown-it, with footnote, emoji and task list plugins |
 | Code Highlighting | highlight.js |
 | Math Rendering | KaTeX |
 | Diagrams | Mermaid.js |

@@ -53,10 +53,12 @@
      less honest, to call the region wholly replaced. */
   var MAX_CELLS = 2000000;
 
-  /* Math is delimited by characters the word diff would happily split across an
-     <ins> boundary, leaving KaTeX with an unterminated expression. Blocks
-     carrying any are replaced whole instead of refined. */
-  var MATH_DELIMITERS = /\$|\\\(|\\\[/;
+  /* The word diff would happily split an expression across an <ins> boundary,
+     leaving KaTeX with half of it. Blocks carrying math are replaced whole
+     instead of refined. */
+  function hasMath(element) {
+    return element.classList.contains('math') || !!element.querySelector('.math');
+  }
 
   // --- Sequence comparison ---
 
@@ -261,8 +263,7 @@
       return shell;
     }
 
-    if (MATH_DELIMITERS.test(oldElement.textContent) ||
-        MATH_DELIMITERS.test(newElement.textContent)) {
+    if (hasMath(oldElement) || hasMath(newElement)) {
       return null;
     }
 

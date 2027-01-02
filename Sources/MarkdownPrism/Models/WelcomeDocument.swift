@@ -63,7 +63,7 @@ enum WelcomeDocument {
     - [x] Syntax highlighting
     - [x] LaTeX math support
     - [x] Mermaid diagrams
-    - [ ] Quick Look extension
+    - [x] Quick Look extension
 
     ### Tables
 

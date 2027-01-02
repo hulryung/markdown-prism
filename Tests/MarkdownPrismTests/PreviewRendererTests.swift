@@ -534,6 +534,139 @@ final class PreviewRendererTests: XCTestCase {
         XCTAssertEqual(fromApp, fromQuickLook, "the shells must not drift apart")
     }
 
+    // MARK: - GitHub's extensions to Markdown
+
+    /// The TeX KaTeX was given, in document order.
+    private static let typesetTeX = """
+    JSON.stringify(Array.from(
+      document.querySelectorAll('#content .katex annotation'), function (a) { return a.textContent.trim(); }
+    ))
+    """
+
+    private func strings(_ markdown: String, _ script: String) throws -> [String] {
+        let json = try XCTUnwrap(try render(markdown, settleFor: 0.2, then: script) as? String)
+        return try JSONDecoder().decode([String].self, from: Data(json.utf8))
+    }
+
+    /// Markdown's own escapes and emphasis used to be applied to the TeX first,
+    /// which put every row of a matrix on one line.
+    func test_mathReachesKaTeXAsWritten() throws {
+        let markdown = #"""
+        $$
+        \begin{pmatrix} a & b \\ c & d \end{pmatrix}
+        $$
+
+        $a*b$ and $c*d$, $\{1,2\}$, $f'(x)$, 변수 $x_1$는
+
+        $$
+        a
+        - b
+        $$
+
+        <div>
+        $y \\ z$
+        </div>
+        """#
+
+        XCTAssertEqual(try strings(markdown, Self.typesetTeX), [
+            #"\begin{pmatrix} a & b \\ c & d \end{pmatrix}"#,
+            "a*b", "c*d", #"\{1,2\}"#, "f'(x)", "x_1",
+            "a\n- b",
+            #"y \\ z"#
+        ])
+    }
+
+    func test_dollarSignsThatAreNotMath_stayText() throws {
+        let markdown = #"""
+        It costs $5 and then $10, or \$5 and \$6.
+
+        Run $HOME/bin and $PATH, see `$x$`.
+
+        $$
+        still being typed
+
+        # Heading
+        """#
+
+        XCTAssertEqual(try strings(markdown, Self.typesetTeX), [])
+        XCTAssertEqual(
+            try strings(markdown, "JSON.stringify([document.querySelector('#content p').textContent])"),
+            ["It costs $5 and then $10, or $5 and $6."]
+        )
+        XCTAssertEqual(
+            try strings(markdown, "JSON.stringify([document.querySelector('#content h1').textContent])"),
+            ["Heading"],
+            "an unclosed block does not swallow what follows"
+        )
+    }
+
+    func test_headingAnchors_matchGitHub() throws {
+        let markdown = "# Links & Images\n\n# foo_bar\n\n# [Link](http://x.y) `code`\n\n# 한글 제목!\n\n# Again\n\n# Again\n\n# Title\n"
+
+        XCTAssertEqual(
+            try strings(markdown, """
+            JSON.stringify(Array.from(document.querySelectorAll('#content h1'),
+              function (h) { return h.getAttribute('data-anchor'); }))
+            """),
+            ["links--images", "foo_bar", "link-code", "한글-제목", "again", "again-1", "title"]
+        )
+    }
+
+    /// "title" is a property of `document`, so the sanitiser strips it as an id.
+    /// The single-hyphen form is what other renderers generate.
+    func test_inPageLinks_findTheirHeading() throws {
+        let found = try strings("# Title\n\n# Links & Images\n", """
+        (function () {
+          var root = document.getElementById('content');
+          return JSON.stringify(['title', 'links--images', 'links-images', 'missing', '100%'].map(function (id) {
+            var el = window.MarkdownExtensions.findAnchor(root, id);
+            return el ? el.textContent : '';
+          }));
+        })()
+        """)
+        XCTAssertEqual(found, ["Title", "Links & Images", "Links & Images", "", ""])
+    }
+
+    func test_alertsFootnotesAndFrontMatter_render() throws {
+        let markdown = """
+        ---
+        title: Hello
+        ---
+
+        > [!WARNING]
+        > Careful.
+
+        A claim[^1].
+
+        [^1]: Its source.
+        """
+
+        XCTAssertEqual(try strings(markdown, """
+        (function () {
+          function text(selector) {
+            var el = document.querySelector('#content ' + selector);
+            return el ? el.textContent.trim() : '';
+          }
+          return JSON.stringify([
+            text('code.language-yaml'),
+            text('.markdown-alert-warning .markdown-alert-title'),
+            text('.markdown-alert-warning p:last-child'),
+            text('.footnote-ref a'),
+            String(text('.footnotes li').indexOf('Its source.')),
+            String(document.querySelectorAll('#content h2').length)
+          ]);
+        })()
+        """), ["title: Hello", "Warning", "Careful.", "[1]", "0", "0"])
+    }
+
+    func test_diagramsKeepTheirSourceLine() throws {
+        let line = try render(
+            "Intro\n\n```mermaid\ngraph LR\n  A --> B\n```\n",
+            then: "document.querySelector('#content .mermaid').getAttribute('data-source-line')"
+        )
+        XCTAssertEqual(line as? String, "2")
+    }
+
     // MARK: - Rich diff
 
     /// Counts the diff markup a rendered comparison produced.

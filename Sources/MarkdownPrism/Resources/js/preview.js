@@ -26,41 +26,6 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   });
 
-  // GitHub-style heading slug generator
-  function githubSlug(text) {
-    return text
-      .toLowerCase()
-      .replace(/<[^>]*>/g, '')
-      .replace(/[^\p{L}\p{N}\s-]/gu, '')
-      .replace(/\s+/g, '-')
-      .replace(/-+/g, '-')
-      .replace(/^-|-$/g, '');
-  }
-
-  function markdownitHeadingAnchor(md) {
-    md.core.ruler.push('heading_anchor', function (state) {
-      var slugCounts = {};
-      var tokens = state.tokens;
-      for (var i = 0; i < tokens.length; i++) {
-        if (tokens[i].type !== 'heading_open') continue;
-        var inline = tokens[i + 1];
-        if (!inline || inline.type !== 'inline') continue;
-
-        var slug = githubSlug(inline.content);
-        if (!slug) continue;
-
-        if (slugCounts[slug] !== undefined) {
-          slugCounts[slug]++;
-          slug = slug + '-' + slugCounts[slug];
-        } else {
-          slugCounts[slug] = 0;
-        }
-
-        tokens[i].attrSet('id', slug);
-      }
-    });
-  }
-
   var autoDetectCache = new Map();
 
   var md = window.markdownit({
@@ -96,9 +61,13 @@ document.addEventListener('DOMContentLoaded', function () {
       var tokens = state.tokens;
       for (var i = 0; i < tokens.length; i++) {
         var token = tokens[i];
+        // Footnotes are drawn at the end whatever line they were written on,
+        // and scroll syncing needs the lines to ascend down the page.
+        if (token.type === 'footnote_block_open') break;
         if (!token.map) continue;
         if (token.nesting === 1 ||
             token.type === 'fence' ||
+            token.type === 'math_block' ||
             token.type === 'code_block' ||
             token.type === 'hr' ||
             token.type === 'html_block') {
@@ -108,7 +77,18 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  md.use(markdownitHeadingAnchor);
+  var extensions = window.MarkdownExtensions;
+  md.use(extensions.frontMatter);
+  md.use(extensions.math);
+  md.use(extensions.alerts);
+  md.use(extensions.headingAnchors);
+
+  if (window.markdownitFootnote) {
+    md.use(window.markdownitFootnote);
+    // `^[text]` is the plugin's own addition; GitHub leaves it as text.
+    md.disable('footnote_inline');
+  }
+
   md.use(markdownitSourceLines);
 
   // Checkboxes are live only where a click can reach the document: the app
@@ -142,7 +122,7 @@ document.addEventListener('DOMContentLoaded', function () {
       holder.className = parentPre.className;
       // Carry the source line across, or the diagram becomes a hole in the
       // line map that scroll syncing interpolates over.
-      var sourceLine = parentPre.getAttribute('data-source-line');
+      var sourceLine = block.getAttribute('data-source-line');
       if (sourceLine !== null) {
         holder.setAttribute('data-source-line', sourceLine);
       }
@@ -170,19 +150,29 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
+  // Typesets the math the parser set aside, replacing the delimited source
+  // each element holds.
   function renderMath() {
-    if (!window.renderMathInElement) {
+    if (!window.katex) {
       return;
     }
-    window.renderMathInElement(document.getElementById('content'), {
-      delimiters: [
-        { left: '$$', right: '$$', display: true },
-        { left: '$', right: '$', display: false },
-        { left: '\\(', right: '\\)', display: false },
-        { left: '\\[', right: '\\]', display: true }
-      ],
-      throwOnError: false
-    });
+    var elements = document.querySelectorAll('#content .math');
+    for (var i = 0; i < elements.length; i++) {
+      var display = elements[i].classList.contains('math-display');
+      var width = display ? 2 : 1;
+      var source = elements[i].textContent;
+      // Raw `<code>` around a dollar sign asks for it to be shown as typed.
+      if (elements[i].closest('pre, code')) continue;
+      try {
+        window.katex.render(source.slice(width, -width), elements[i], {
+          displayMode: display,
+          throwOnError: false
+        });
+      } catch (err) {
+        elements[i].textContent = source;
+        console.error('Math render failed:', err);
+      }
+    }
   }
 
   // Suppresses the scroll events our own scrolling produces, so a sync coming
@@ -762,8 +752,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var href = target.getAttribute('href');
       if (href && href.charAt(0) === '#') {
         e.preventDefault();
-        var id = decodeURIComponent(href.substring(1));
-        var el = document.getElementById(id);
+        var el = extensions.findAnchor(document.getElementById('content'), href.substring(1));
         if (el) el.scrollIntoView({ behavior: 'smooth' });
       } else if (href) {
         e.preventDefault();
