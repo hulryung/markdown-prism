@@ -51,10 +51,43 @@ struct MarkdownDocument {
             )
         }
 
+        if let korean = decodeKorean(data) {
+            return (korean, TextFileFormat(encoding: .cp949, byteOrderMark: nil))
+        }
+
         guard let decoded = String(data: data, encoding: .isoLatin1) else {
             throw Error.unsupportedEncoding
         }
         return (decoded, TextFileFormat(encoding: .isoLatin1, byteOrderMark: nil))
+    }
+
+    /// Reads `data` as CP949, the encoding Korean Windows and older editors
+    /// save in, or returns nil when it does not look like Korean.
+    ///
+    /// Latin-1 accepts any bytes at all, so without this a Korean document
+    /// opens as accented gibberish. The reverse mistake is ruled out by
+    /// counting: Korean text is mostly pairs from the block of common
+    /// syllables, where both bytes are high, while an accented letter in
+    /// Western text stands next to plain ones.
+    private static func decodeKorean(_ data: Data) -> String? {
+        let bytes = [UInt8](data)
+        var syllables = 0
+        var others = 0
+        var index = 0
+        while index < bytes.count {
+            guard bytes[index] >= 0x80 else {
+                index += 1
+                continue
+            }
+            if (0xB0...0xC8).contains(bytes[index]), index + 1 < bytes.count, bytes[index + 1] >= 0xA1 {
+                syllables += 1
+            } else {
+                others += 1
+            }
+            index += 2
+        }
+        guard syllables > others else { return nil }
+        return String(data: data, encoding: .cp949)
     }
 
     private static func utf8ByteOrderMark(for data: Data) -> Data? {
@@ -84,4 +117,11 @@ struct MarkdownDocument {
         guard string.first == "\u{FEFF}" else { return string }
         return String(string.dropFirst())
     }
+}
+
+extension String.Encoding {
+    /// EUC-KR with Microsoft's extension to every modern Hangul syllable.
+    static let cp949 = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(
+        CFStringEncoding(CFStringEncodings.dosKorean.rawValue)
+    ))
 }

@@ -91,6 +91,9 @@ targets:
       - path: Sources/QuickLookExtension
         excludes:
           - "Info.plist"
+      # Decoding is shared, so Quick Look reads every encoding the app does.
+      - path: Sources/MarkdownPrism/Models/MarkdownDocument.swift
+      - path: Sources/MarkdownPrism/Models/TextFileFormat.swift
       - path: Sources/MarkdownPrism/Resources
         type: folder
         buildPhase: resources

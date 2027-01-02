@@ -201,6 +201,34 @@ document.addEventListener('DOMContentLoaded', function () {
     FORBID_ATTR: ['onerror', 'onclick', 'onload', 'onmouseover']
   };
 
+  // Set by the app for a document that has a folder; empty otherwise, and in
+  // Quick Look, whose sandbox reaches the previewed file alone.
+  var imageToken = '';
+
+  // A page from the app bundle cannot read the document's folder, so paths of
+  // the document's own go to the app, which can. The token changes with the
+  // document and with what the app may read, so that no failure is cached.
+  function localImageURL(src) {
+    if (!imageToken || !src || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(src)) return null;
+    return 'markdown-image://document/' + imageToken + '?src=' + encodeURIComponent(src);
+  }
+
+  // Done while sanitising, before the markup is in the page: by then the
+  // browser has already asked for the original address.
+  if (window.DOMPurify) {
+    DOMPurify.addHook('afterSanitizeAttributes', function (node) {
+      var attribute = { IMG: 'src', SOURCE: 'srcset' }[node.nodeName.toUpperCase()];
+      if (!attribute) return;
+      var value = (node.getAttribute(attribute) || '').trim();
+      // A candidate list is left alone; README files use a single path.
+      if (attribute === 'srcset' && /[\s,]/.test(value)) return;
+      var url = localImageURL(value);
+      if (url) node.setAttribute(attribute, url);
+    });
+  }
+
+  window.setDocumentImages = function (token) { imageToken = token || ''; };
+
   // Rendered, sanitised HTML for a document, or null when DOMPurify is missing —
   // in which case no rendered markup may be shown at all.
   function toSafeHTML(markdown) {

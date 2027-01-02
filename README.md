@@ -16,10 +16,11 @@ A native macOS Markdown viewer & editor with live preview, Quick Look support, a
 - **Syntax Highlighting** — 180+ languages via highlight.js
 - **LaTeX Math** — Inline (`$...$`) and block (`$$...$$`) math with KaTeX
 - **Mermaid Diagrams** — Flowcharts, sequence diagrams, and more
+- **Local Images** — Pictures beside the document show in the preview, in print and in PDFs
 - **Find & Replace** — Across both panes, with regular expressions
 - **Quick Look** — Preview `.md` files in Finder with spacebar
 - **File Watching** — Auto-refreshes when the file changes on disk
-- **Encoding Safe** — UTF-8, UTF-16/32 and Latin-1 files are saved as they were read
+- **Encoding Safe** — UTF-8, UTF-16/32, CP949 (EUC-KR) and Latin-1 files are saved as they were read
 - **Themes** — Follow the system, or pin light or dark
 - **Fonts** — Pick the editor and preview faces and sizes in Settings
 

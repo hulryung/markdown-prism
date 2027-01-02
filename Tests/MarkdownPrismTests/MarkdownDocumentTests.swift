@@ -40,6 +40,24 @@ final class MarkdownDocumentTests: XCTestCase {
         }
     }
 
+    func testDecodesCP949AndSavesItBack() throws {
+        // The second word needs the syllables CP949 adds to EUC-KR.
+        let text = "# 회의록\n\n똠방각하, 일정 변경 (1차)"
+        let data = try XCTUnwrap(text.data(using: .cp949))
+
+        let decoded = try MarkdownDocument.decode(data)
+
+        XCTAssertEqual(decoded.text, text)
+        XCTAssertEqual(decoded.format.encode(decoded.text), data)
+    }
+
+    func testWesternTextIsNotMistakenForKorean() throws {
+        for text in ["Ändern", "\u{AB}\u{A0}Oui\u{A0}\u{BB}", "Ärger über Öl", "résumé à la carte"] {
+            let data = try XCTUnwrap(text.data(using: .isoLatin1))
+            XCTAssertEqual(try MarkdownDocument.decode(data).text, text)
+        }
+    }
+
     func testLoadsLatin1FallbackWithoutBOM() throws {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)

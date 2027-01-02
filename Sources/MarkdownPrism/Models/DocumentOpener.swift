@@ -57,7 +57,7 @@ final class DocumentOpener {
         }
     }
 
-    private static func isPermissionFailure(_ error: Error) -> Bool {
+    static func isPermissionFailure(_ error: Error) -> Bool {
         var current = error as NSError
         var visited: Set<ObjectIdentifier> = []
         while visited.insert(ObjectIdentifier(current)).inserted {
