@@ -14,6 +14,7 @@ package at the exact version shipped, rather than assumed.
 |---|---|---|
 | [markdown-it](https://github.com/markdown-it/markdown-it) | 15.0.2 | MIT |
 | [markdown-it-emoji](https://github.com/markdown-it/markdown-it-emoji) | 3.1.0 | MIT |
+| [markdown-it-footnote](https://github.com/markdown-it/markdown-it-footnote) | 4.2.0 | MIT |
 | [markdown-it-task-lists](https://github.com/revin/markdown-it-task-lists) | 2.1.1 [^1] | ISC |
 | [highlight.js](https://github.com/highlightjs/highlight.js) | 11.12.0 | BSD-3-Clause |
 | [KaTeX](https://github.com/KaTeX/KaTeX) | 0.19.0 | MIT |
@@ -34,10 +35,11 @@ the file's header describes it.
 
 ---
 
-## MIT — markdown-it, markdown-it-emoji, KaTeX, Mermaid
+## MIT — markdown-it, markdown-it-emoji, markdown-it-footnote, KaTeX, Mermaid
 
 > Copyright (c) 2014 Vitaly Puzrin, Alex Kocharin (markdown-it)  
 > Copyright (c) 2014 Vitaly Puzrin (markdown-it-emoji)  
+> Copyright (c) 2014-2015 Vitaly Puzrin, Alex Kocharin. (markdown-it-footnote)  
 > Copyright (c) 2013-2020 Khan Academy and other contributors (KaTeX)  
 > Copyright (c) 2014 - 2022 Knut Sveidqvist (Mermaid)
 >

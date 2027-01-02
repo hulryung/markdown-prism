@@ -1,6 +1,6 @@
 # markdown-prism Status
 
-> Last updated: 2026-08-08
+> Last updated: 2027-01-02
 > Status: shipping — signed, notarized, distributed via the `hulryung/tap` Homebrew cask
 
 All four planned phases (viewer, editor, Quick Look, polish) are done. This
@@ -45,8 +45,9 @@ Native shell, web renderer:
 - **JS → Swift**: `WKScriptMessageHandler` for link clicks, preview scroll
   position and task checkbox clicks (`TaskListToggle` turns the latter into a
   one-character edit of the source line).
-- **Rendering logic** lives in `Resources/js/preview.js` and `js/diff.js`, shared
-  by two shells:
+- **Rendering logic** lives in `Resources/js/preview.js`, `js/diff.js` and
+  `js/markdown-extensions.js` (math, alerts, front matter and heading anchors as
+  markdown-it rules), shared by two shells:
   - `preview.html` — in-app preview, allows remote images.
   - `preview-quicklook.html` — same page under a strict Content-Security-Policy,
     since a Quick Look preview renders whatever file Finder points at.
@@ -115,7 +116,13 @@ Tests/MarkdownPrismTests/
 
 ## Implemented
 
-- GFM rendering: tables, task lists, strikethrough, autolinks, emoji
+- GFM rendering: tables, task lists, strikethrough, autolinks, emoji, footnotes,
+  alerts, and front matter shown as a YAML block
+- Math is recognised while parsing, not afterwards in the rendered page, where
+  Markdown has already eaten `\\`, `*` and `_`. A single `$` has to hug its
+  content and may not close in front of a digit, so prices stay prices
+- Heading anchors match GitHub's (`Links & Images` is `#links--images`). A
+  `data-anchor` copy covers the ids DOMPurify drops for clobbering `document`
 - Clicking a rendered task checkbox edits the `[ ]`/`[x]` on its source line.
   The edit goes through the editor's text view so it can be undone; with the
   editor hidden the document is changed directly. Quick Look, which has no

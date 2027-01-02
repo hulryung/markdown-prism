@@ -150,6 +150,41 @@ blockquote {
 blockquote > :first-child { margin-top: 0; }
 blockquote > :last-child { margin-bottom: 0; }
 
+/* Alerts: > [!NOTE] and friends */
+.markdown-alert {
+    color: inherit;
+    border-left-color: var(--alert-color);
+}
+
+.markdown-alert-title {
+    color: var(--alert-color);
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.markdown-alert-note { --alert-color: #0969da; }
+.markdown-alert-tip { --alert-color: #1a7f37; }
+.markdown-alert-important { --alert-color: #8250df; }
+.markdown-alert-warning { --alert-color: #9a6700; }
+.markdown-alert-caution { --alert-color: #cf222e; }
+
+@media (prefers-color-scheme: dark) {
+    .markdown-alert-note { --alert-color: #4493f8; }
+    .markdown-alert-tip { --alert-color: #3fb950; }
+    .markdown-alert-important { --alert-color: #ab7df8; }
+    .markdown-alert-warning { --alert-color: #d29922; }
+    .markdown-alert-caution { --alert-color: #f85149; }
+}
+
+/* Footnotes */
+.footnotes {
+    color: var(--color-fg-muted);
+    font-size: 0.875em;
+}
+
+.footnotes-sep { margin-bottom: 16px; }
+.footnote-ref a, .footnote-backref { text-decoration: none; }
+
 /* Lists */
 ul, ol {
     margin-top: 0;
